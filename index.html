@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>Harajuku Crepe 3D — เกมร้านเครปญี่ปุ่นเต็มจอ</title>
+<style>
+  :root {
+    --sakura: #ff6e9c;
+    --sakura-dark: #d94173;
+    --cream: #fff8f0;
+    --espresso: #3a2319;
+    --espresso-soft: #6f4f41;
+    --matcha: #57a642;
+    --gold: #f5b041;
+    --danger: #e45050;
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #2b1d18;
+    font-family: 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    color: var(--espresso);
+    touch-action: none;
+  }
+  #app {
+    position: relative;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  canvas#game {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  .hidden { display: none !important; }
+
+  /* Top Mobile Game Bar */
+  #hud-top {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    padding: calc(10px + var(--safe-t)) 12px 0;
+    pointer-events: none;
+    z-index: 20;
+  }
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    pointer-events: auto;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(255, 250, 244, 0.92);
+    border: 2px solid rgba(255, 255, 255, 0.9);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 14px;
+    font-weight: 800;
+    box-shadow: 0 4px 12px rgba(42, 18, 10, 0.22);
+    font-variant-numeric: tabular-nums;
+  }
+  .pill.coins { color: #b86c08; }
+  .pill.combo {
+    background: linear-gradient(135deg, #fff0ba, #ffc966);
+    color: #7c4200;
+  }
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 13px;
+    border: 2px solid rgba(255,255,255,0.9);
+    background: rgba(255, 250, 244, 0.92);
+    color: var(--espresso);
+    font-size: 16px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(42, 18, 10, 0.22);
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+  .icon-btn:active { transform: scale(0.9); }
+  .icon-btn.vr {
+    width: auto;
+    padding: 0 10px;
+    font-size: 12px;
+    background: #2f231e;
+    color: #fff6ed;
+    border-color: rgba(255, 210, 175, 0.4);
+  }
+
+  /* Order Ticket Banner */
+  #order-wrap {
+    position: absolute;
+    top: calc(56px + var(--safe-t));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(360px, calc(100vw - 24px));
+    z-index: 18;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .order-card {
+    width: 100%;
+    background: rgba(255, 250, 245, 0.95);
+    border: 2px solid #fff;
+    border-radius: 18px;
+    padding: 7px 11px 8px;
+    box-shadow: 0 6px 18px rgba(42, 18, 10, 0.22);
+  }
+  .order-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+  .order-reward { color: var(--matcha); }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-bottom: 5px;
+  }
+  .chip {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(58, 35, 25, 0.08);
+    color: var(--espresso);
+  }
+  .chip.done {
+    background: rgba(87, 166, 66, 0.22);
+    color: #296218;
+    text-decoration: line-through;
+  }
+  .bar-bg {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(58, 35, 25, 0.12);
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 100%;
+    background: linear-gradient(90deg, #6dc854, #f5b041);
+    transition: width 0.15s linear;
+  }
+  .hint-pill {
+    background: rgba(42, 24, 17, 0.84);
+    color: #fff8f0;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.2);
+  }
+
+  /* Bottom Mobile Game Dock */
+  #dock {
+    position: absolute;
+    left: 50%;
+    bottom: calc(10px + var(--safe-b));
+    transform: translateX(-50%);
+    width: min(560px, calc(100vw - 16px));
+    background: rgba(255, 250, 244, 0.94);
+    border: 2px solid #fff;
+    border-radius: 22px;
+    padding: 8px 10px 9px;
+    box-shadow: 0 10px 28px rgba(32, 14, 8, 0.34);
+    z-index: 25;
+  }
+  #cook-bar {
+    margin-bottom: 7px;
+    background: rgba(245, 228, 208, 0.72);
+    border-radius: 10px;
+    padding: 5px 9px;
+  }
+  .cook-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 800;
+    margin-bottom: 3px;
+  }
+  .cook-track {
+    position: relative;
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(58, 35, 25, 0.12);
+    overflow: hidden;
+  }
+  #cook-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #ffe5a3, #f3ab3b, #c85b25);
+  }
+  .sweet-zone {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 35%; width: 60%;
+    border-left: 2px dashed rgba(40, 120, 40, 0.85);
+    border-right: 2px dashed rgba(40, 120, 40, 0.85);
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-bottom: 7px;
+  }
+  .tab {
+    border: none;
+    background: rgba(58, 35, 25, 0.08);
+    color: var(--espresso-soft);
+    border-radius: 11px;
+    padding: 7px 4px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .tab.active {
+    background: var(--espresso);
+    color: #fff8f0;
+  }
+  .panel {
+    display: none;
+    gap: 7px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .panel::-webkit-scrollbar { display: none; }
+  .panel.active { display: flex; }
+  .act-btn {
+    flex: 1 0 78px;
+    min-height: 58px;
+    border: 2px solid rgba(58, 35, 25, 0.08);
+    border-radius: 15px;
+    background: #fff;
+    color: var(--espresso);
+    font-family: inherit;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(58, 35, 25, 0.12);
+    transition: transform 0.1s;
+  }
+  .act-btn:active:not(:disabled) { transform: translateY(2px) scale(0.96); box-shadow: none; }
+  .act-btn:disabled { opacity: 0.38; cursor: not-allowed; box-shadow: none; }
+  .act-btn .em { font-size: 21px; line-height: 1; }
+  .act-btn .lb { font-size: 11px; font-weight: 800; white-space: nowrap; }
+  .act-btn.pulse {
+    animation: btnPulse 1.1s infinite ease-in-out;
+    border-color: var(--sakura);
+  }
+  @keyframes btnPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.045); box-shadow: 0 0 0 4px rgba(255, 110, 156, 0.28); }
+  }
+  .c-cream { background: linear-gradient(180deg, #fffdf8, #f7e6c9); }
+  .c-gold { background: linear-gradient(180deg, #fff3c9, #f5c35e); }
+  .c-pink { background: linear-gradient(180deg, #ffe0eb, #ff96b6); }
+  .c-matcha { background: linear-gradient(180deg, #c2e8ab, #74be55); color: #1b430d; }
+  .c-danger { background: linear-gradient(180deg, #ffe5e5, #f5b3b3); color: #7a1c1c; }
+
+  /* Fullscreen Title Screen */
+  #title-screen {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(255, 224, 210, 0.16), rgba(32, 16, 12, 0.62));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 40;
+  }
+  .title-box {
+    width: min(390px, 100%);
+    background: rgba(255, 249, 242, 0.96);
+    border: 3px solid #fff;
+    border-radius: 30px;
+    padding: 26px 22px 22px;
+    text-align: center;
+    box-shadow: 0 18px 46px rgba(26, 10, 6, 0.4);
+  }
+  .jp-badge {
+    display: inline-block;
+    background: rgba(255, 110, 156, 0.16);
+    color: var(--sakura-dark);
+    font-size: 13px;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 6px;
+  }
+  .title-box h1 {
+    margin: 2px 0 6px;
+    font-size: 28px;
+    line-height: 1.15;
+    color: var(--espresso);
+  }
+  .title-box p {
+    margin: 0 0 18px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--espresso-soft);
+  }
+  .big-btn {
+    width: 100%;
+    border: none;
+    border-radius: 18px;
+    padding: 14px 18px;
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+    margin-bottom: 10px;
+    transition: transform 0.12s;
+  }
+  .big-btn:active { transform: scale(0.96); }
+  .big-btn.play {
+    background: linear-gradient(135deg, #ff85ad, #ea4c7c);
+    color: #fff;
+    box-shadow: 0 6px 0 #c63563, 0 12px 24px rgba(234, 76, 124, 0.35);
+  }
+  .big-btn.zen {
+    background: #efe3d7;
+    color: var(--espresso);
+    box-shadow: 0 4px 0 #d5c1af;
+  }
+  .best-row {
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--espresso-soft);
+  }
+
+  /* Toasts */
+  #toasts {
+    position: absolute;
+    top: calc(136px + var(--safe-t));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    pointer-events: none;
+    z-index: 35;
+  }
+  .toast {
+    background: rgba(42, 24, 17, 0.9);
+    color: #fff8f0;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+    animation: popToast 1.35s ease forwards;
+  }
+  .toast.good { background: rgba(54, 138, 40, 0.94); }
+  .toast.bad { background: rgba(202, 54, 54, 0.94); }
+  @keyframes popToast {
+    0% { opacity: 0; transform: translateY(10px) scale(0.9); }
+    15% { opacity: 1; transform: translateY(0) scale(1); }
+    80% { opacity: 1; }
+    100% { opacity: 0; transform: translateY(-18px); }
+  }
+
+  /* Modal (Upgrades & Summary) */
+  .modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(24, 12, 8, 0.62);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 50;
+  }
+  .modal-box {
+    width: min(370px, 100%);
+    background: #fff9f2;
+    border-radius: 26px;
+    padding: 20px;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.4);
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .modal-head h2 { margin: 0; font-size: 20px; }
+  .x-btn {
+    width: 32px; height: 32px;
+    border: none; border-radius: 50%;
+    background: rgba(58,35,25,0.1);
+    font-size: 16px; font-weight: 800;
+    cursor: pointer;
+  }
+  .upg-row {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; padding: 10px; margin-bottom: 8px;
+    background: rgba(58,35,25,0.06); border-radius: 14px;
+  }
+  .upg-row strong { display: block; font-size: 13px; }
+  .upg-row span { font-size: 11px; color: var(--espresso-soft); }
+  .upg-btn {
+    border: none; border-radius: 10px; padding: 7px 11px;
+    background: var(--matcha); color: #fff;
+    font-family: inherit; font-size: 12px; font-weight: 800;
+    cursor: pointer;
+  }
+  .upg-btn:disabled { background: #c5bcb4; cursor: not-allowed; }
+  .sum-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 18px;
+  }
+  .sum-card {
+    background: rgba(58,35,25,0.06); border-radius: 14px; padding: 10px; text-align: center;
+  }
+  .sum-card span { display: block; font-size: 11px; color: var(--espresso-soft); }
+  .sum-card strong { font-size: 22px; }
+  #vr-tag {
+    position: absolute;
+    top: calc(10px + var(--safe-t));
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(20, 14, 12, 0.85);
+    color: #9effad;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    z-index: 30;
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+  <div id="vr-tag" class="hidden">โหมด VR 360° — ลากเพื่อมองรอบร้าน</div>
+
+  <header id="hud-top" class="hidden">
+    <div class="hud-group">
+      <div class="pill coins">¥ <span id="h-coins">0</span></div>
+      <div class="pill combo" id="h-combo">x1</div>
+      <div class="pill" id="h-time-wrap">⏱ <span id="h-time">03:00</span></div>
+    </div>
+    <div class="hud-group">
+      <button class="icon-btn" id="b-light" title="เปลี่ยนเวลา">☀️</button>
+      <button class="icon-btn vr" id="b-vr" title="โหมด VR">VR</button>
+      <button class="icon-btn" id="b-shop" title="อัปเกรด">🛠</button>
+      <button class="icon-btn" id="b-share" title="แชร์ลิงก์ให้เพื่อน">📤</button>
+      <button class="icon-btn" id="b-sound" title="เสียง">🔊</button>
+      <button class="icon-btn" id="b-full" title="เต็มจอ">⛶</button>
+    </div>
+  </header>
+
+  <div id="order-wrap" class="hidden">
+    <div class="order-card">
+      <div class="order-row">
+        <span id="o-name">รอลูกค้า...</span>
+        <span class="order-reward" id="o-reward">+¥0</span>
+      </div>
+      <div class="chips" id="o-chips"></div>
+      <div class="bar-bg"><div class="bar-fill" id="o-bar"></div></div>
+    </div>
+    <div class="hint-pill" id="step-hint">1. กด "เทแป้ง" ลงบนเตาร้อน</div>
+  </div>
+
+  <div id="toasts"></div>
+
+  <nav id="dock" class="hidden">
+    <div id="cook-bar" class="hidden">
+      <div class="cook-top">
+        <span id="cook-label">กำลังอบแป้ง...</span>
+        <span id="cook-pct">0%</span>
+      </div>
+      <div class="cook-track">
+        <div id="cook-fill"></div>
+        <div class="sweet-zone"></div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-t="prep">เตาเครป</button>
+      <button class="tab" data-t="top">ท็อปปิ้ง</button>
+      <button class="tab" data-t="sauce">ซอส</button>
+      <button class="tab" data-t="serve">ห่อ/เสิร์ฟ</button>
+    </div>
+    <div class="panel active" id="p-prep">
+      <button class="act-btn c-cream" id="btn-pour"><span class="em">🥣</span><span class="lb">เทแป้ง</span></button>
+      <button class="act-btn c-gold" id="btn-spread" disabled><span class="em">🪵</span><span class="lb">เกลี่ยแป้ง</span></button>
+      <button class="act-btn" id="btn-cream" disabled><span class="em">🍦</span><span class="lb">วิปครีม</span></button>
+      <button class="act-btn c-danger" id="btn-trash" disabled><span class="em">🗑</span><span class="lb">ทำใหม่</span></button>
+    </div>
+    <div class="panel" id="p-top">
+      <button class="act-btn t-btn" data-id="strawberry"><span class="em">🍓</span><span class="lb">สตรอว์เบอร์รี</span></button>
+      <button class="act-btn t-btn" data-id="banana"><span class="em">🍌</span><span class="lb">กล้วยหอม</span></button>
+      <button class="act-btn t-btn" data-id="matcha"><span class="em">🍵</span><span class="lb">มัทฉะ</span></button>
+      <button class="act-btn t-btn" data-id="brownie"><span class="em">🍫</span><span class="lb">บราวนี่</span></button>
+      <button class="act-btn t-btn" data-id="pocky"><span class="em">🥢</span><span class="lb">ป๊อกกี้</span></button>
+    </div>
+    <div class="panel" id="p-sauce">
+      <button class="act-btn s-btn" data-id="choco"><span class="em">🤎</span><span class="lb">ช็อกโกแลต</span></button>
+      <button class="act-btn s-btn" data-id="berry"><span class="em">💗</span><span class="lb">สตรอว์เบอร์รี</span></button>
+      <button class="act-btn s-btn" data-id="caramel"><span class="em">🧡</span><span class="lb">คาราเมล</span></button>
+      <button class="act-btn s-btn" data-id="honey"><span class="em">🍯</span><span class="lb">น้ำผึ้ง</span></button>
+    </div>
+    <div class="panel" id="p-serve">
+      <button class="act-btn c-pink" id="btn-fold" disabled><span class="em">🔺</span><span class="lb">พับห่อกรวย</span></button>
+      <button class="act-btn c-matcha" id="btn-serve" disabled><span class="em">🔔</span><span class="lb">เสิร์ฟลูกค้า</span></button>
+    </div>
+  </nav>
+
+  <section id="title-screen">
+    <div class="title-box">
+      <div class="jp-badge">クレープ屋さん 3D • MOBILE</div>
+      <h1>Harajuku Crepe 3D</h1>
+      <p>เกมร้านขายเครปญี่ปุ่นเต็มจอ เล่นง่าย สบาย ๆ แป้งสุกช้าไม่ต้องรีบ พร้อมแสงเงา 3 ช่วงเวลา และโหมด VR</p>
+      <button class="big-btn play" id="b-start">▶ เริ่มเปิดร้าน (3 นาที)</button>
+      <button class="big-btn zen" id="b-zen">🌸 โหมดชิลล์ (ไม่จำกัดเวลา)</button>
+      <button class="big-btn zen" id="b-share-title" style="margin-bottom:6px;background:#fff0f5;color:#c63563;box-shadow:0 4px 0 #f2c2d2;">📤 แชร์ลิงก์ให้เพื่อนเล่น</button>
+      <a href="./3d.html" style="display:inline-block;margin:6px 0 2px;font-size:12px;font-weight:700;color:#6f4f41;text-decoration:underline;">สลับเป็นเวอร์ชัน Three.js 3D เต็มรูปแบบ (แนะนำคอมฯ / VR)</a>
+      <div class="best-row">สถิติสูงสุด: <span id="best-val">0</span> ¥</div>
+    </div>
+  </section>
+
+  <div class="modal hidden" id="shop-modal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2>🛠 อัปเกรดร้าน</h2>
+        <button class="x-btn" data-close="shop-modal">✕</button>
+      </div>
+      <p style="margin:0 0 10px;font-size:13px;">เหรียญสะสม: <strong id="shop-coins">0</strong> ¥</p>
+      <div id="upg-list"></div>
+    </div>
+  </div>
+
+  <div class="modal hidden" id="sum-modal">
+    <div class="modal-box" style="text-align:center;">
+      <div class="jp-badge">おつかれさま！</div>
+      <h2 style="margin:4px 0 0;">ปิดกะสำเร็จ!</h2>
+      <div class="sum-grid">
+        <div class="sum-card"><span>รายได้</span><strong id="s-coins">¥0</strong></div>
+        <div class="sum-card"><span>เสิร์ฟสำเร็จ</span><strong id="s-served">0</strong></div>
+        <div class="sum-card"><span>คอมโบสูงสุด</span><strong id="s-combo">x1</strong></div>
+        <div class="sum-card"><span>ความแม่นยำ</span><strong id="s-acc">100%</strong></div>
+      </div>
+      <button class="big-btn play" id="b-again">เล่นอีกรอบ</button>
+      <button class="big-btn zen" id="b-home">หน้าหลัก</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('game');
+  const ctx = canvas.getContext('2d');
+
+  // Data
+  const TOPS = {
+    strawberry: { name: 'สตรอว์เบอร์รี', em: '🍓', col: '#e83b4e', price: 80 },
+    banana:     { name: 'กล้วยหอม',     em: '🍌', col: '#f7dc6f', price: 60 },
+    matcha:     { name: 'มัทฉะ',        em: '🍵', col: '#69a848', price: 110 },
+    brownie:    { name: 'บราวนี่',      em: '🍫', col: '#4a291a', price: 90 },
+    pocky:      { name: 'ป๊อกกี้',      em: '🥢', col: '#d49a62', price: 70 },
+  };
+  const SAUCES = {
+    choco:   { name: 'ช็อกโกแลต',    em: '🤎', col: '#3d2113', price: 40 },
+    berry:   { name: 'สตรอว์เบอร์รี', em: '💗', col: '#ff4f7e', price: 40 },
+    caramel: { name: 'คาราเมล',      em: '🧡', col: '#d4781f', price: 40 },
+    honey:   { name: 'น้ำผึ้ง',       em: '🍯', col: '#edb11a', price: 45 },
+  };
+  const CUSTOMERS = [
+    { name: 'มิกะ',  hair: '#3a241e', outfit: '#ff8cb0', skin: '#ffe0cc', wait: 95 },
+    { name: 'เร็น',  hair: '#25283a', outfit: '#638cc2', skin: '#fbd7bb', wait: 90 },
+    { name: 'ซากุระ', hair: '#6b382f', outfit: '#84c472', skin: '#ffe4cf', wait: 105 },
+    { name: 'ฮารุ',  hair: '#c98e46', outfit: '#f2bd57', skin: '#ffe0c6', wait: 92 },
+    { name: 'ยูอิ',  hair: '#2e1f33', outfit: '#9e7cc9', skin: '#ffe6d4', wait: 100 },
+  ];
+  const RECIPES = [
+    { name: 'สตรอว์เบอร์รีครีมสด', tops: ['strawberry'], sauce: 'berry' },
+    { name: 'ช็อกโกบานาน่า', tops: ['banana', 'brownie'], sauce: 'choco' },
+    { name: 'มัทฉะพาร์เฟต์', tops: ['matcha', 'pocky'], sauce: 'honey' },
+    { name: 'คาราเมลบานาน่า', tops: ['banana', 'pocky'], sauce: 'caramel' },
+    { name: 'เบอร์รีโรยัล', tops: ['strawberry', 'banana', 'brownie'], sauce: 'berry' },
+  ];
+  const TIMES = {
+    morning: { icon: '☀️', sky1: '#65c3ff', sky2: '#fff1e0', tint: 'rgba(255,244,225,0.06)', lamp: 0.25, bldg1: '#f5dfd5', bldg2: '#e2efe7', neon: 0.45 },
+    sunset:  { icon: '🌇', sky1: '#ff7a52', sky2: '#ffd49b', tint: 'rgba(255,150,80,0.16)',  lamp: 0.65, bldg1: '#e6b8a8', bldg2: '#cfb2a7', neon: 0.8 },
+    night:   { icon: '🌙', sky1: '#151b38', sky2: '#3f2c56', tint: 'rgba(20,18,52,0.34)',   lamp: 1.0,  bldg1: '#4c4666', bldg2: '#3f455e', neon: 1.0 },
+  };
+  const UPGRADES = [
+    { id: 'heat', name: 'เตาเหล็กญี่ปุ่นโปร', desc: 'เกลี่ยและอบแป้งไวขึ้น +25%', base: 450, max: 4 },
+    { id: 'tip',  name: 'แมวกวักนำโชค',      desc: 'ทิปเพิ่มขึ้น +20%',          base: 550, max: 4 },
+    { id: 'tea',  name: 'ชามัทฉะต้อนรับ',     desc: 'ลูกค้ารอนานขึ้น +10 วินาที', base: 500, max: 4 },
+  ];
+
+  // Save
+  const KEY = 'harajuku_crepe_mobile_v1';
+  let save = { best: 0, total: 0, upg: { heat: 0, tip: 0, tea: 0 } };
+  try { const r = localStorage.getItem(KEY); if (r) save = Object.assign(save, JSON.parse(r)); } catch {}
+  const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch {} };
+  $('best-val').textContent = save.best.toLocaleString();
+
+  // Audio
+  let actx = null, soundOn = true;
+  const unlockAudio = () => {
+    if (!soundOn) return;
+    if (!actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); }
+    if (actx && actx.state === 'suspended') actx.resume().catch(()=>{});
+  };
+  const beep = (f1, f2, dur, type='triangle', vol=0.1, delay=0) => {
+    if (!soundOn || !actx) return;
+    const t = actx.currentTime + delay;
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t);
+    if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(40, f2), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+  };
+  const vibe = (ms=18) => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch {} };
+
+  // State
+  let W = 390, H = 760, DPR = 1;
+  const state = {
+    screen: 'title', mode: 'shift', timeId: 'morning', vr: false,
+    camX: 0, camY: 0, dragging: false, lastX: 0, lastY: 0, dragOnGriddle: false,
+    coins: 0, combo: 1, maxCombo: 1, served: 0, accSum: 0, shiftLeft: 120,
+    order: null, cust: null, custX: -1.4, patience: 55, maxPatience: 55,
+    stage: 'empty', spread: 0, cook: 0, spreaderAng: 0,
+    hasCream: false, tops: [], sauce: null, serveAnim: 0,
+    blink: 2.2, t: 0,
+  };
+
+  // Particles
+  const petals = Array.from({ length: 28 }, () => ({
+    x: Math.random(), y: Math.random(), s: 3 + Math.random() * 4, v: 0.04 + Math.random() * 0.05, ph: Math.random() * 6.28
+  }));
+  const steams = [];
+  const sparks = [];
+
+  function spawnSparkles(cx, cy) {
+    const cols = ['#ffd166', '#ff7aa2', '#80ed99', '#ffffff'];
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2 + Math.random() * 0.2;
+      const spd = 90 + Math.random() * 140;
+      sparks.push({ x: cx, y: cy, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd - 80, life: 0, max: 0.85, col: cols[i % 4] });
+    }
+  }
+
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const griddleCenter = () => ({ x: W * 0.5 + state.camX * 0.45, y: H * 0.64 });
+  const griddleRadius = () => Math.min(W * 0.29, H * 0.14, 130);
+
+  // UI helpers
+  const toast = (msg, cls='') => {
+    const el = document.createElement('div');
+    el.className = 'toast ' + cls; el.textContent = msg;
+    $('toasts').appendChild(el);
+    setTimeout(() => el.remove(), 1400);
+  };
+  const setTab = (id) => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.t === id));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'p-' + id));
+  };
+
+  function spawnOrder() {
+    const c = CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)];
+    const r = RECIPES[Math.floor(Math.random() * RECIPES.length)];
+    const reward = 260 + r.tops.reduce((s, id) => s + TOPS[id].price, 0) + SAUCES[r.sauce].price;
+    state.cust = c; state.order = { ...r, reward };
+    state.maxPatience = c.wait + (save.upg.tea || 0) * 10;
+    state.patience = state.maxPatience;
+    state.custX = -1.3;
+    beep(1046, 1046, 0.28, 'sine', 0.08);
+    beep(1568, 1568, 0.22, 'sine', 0.04, 0.04);
+    syncUI();
+  }
+
+  function resetCrepe() {
+    state.stage = 'empty'; state.spread = 0; state.cook = 0;
+    state.hasCream = false; state.tops = []; state.sauce = null; state.serveAnim = 0;
+  }
+
+  function syncUI() {
+    const s = state.stage;
+    $('btn-pour').disabled = s !== 'empty';
+    $('btn-spread').disabled = s !== 'poured' && s !== 'spreading';
+    $('btn-cream').disabled = s !== 'ready';
+    $('btn-trash').disabled = s === 'empty' || s === 'serving';
+    $('btn-fold').disabled = s !== 'ready';
+    $('btn-serve').disabled = s !== 'folded';
+    document.querySelectorAll('.t-btn, .s-btn').forEach(b => b.disabled = s !== 'ready');
+
+    // Pulse guidance
+    document.querySelectorAll('.act-btn').forEach(b => b.classList.remove('pulse'));
+    if (s === 'empty') { $('btn-pour').classList.add('pulse'); $('step-hint').textContent = '1. กด "เทแป้ง" ลงบนเตาร้อน'; }
+    else if (s === 'poured' || s === 'spreading') { $('btn-spread').classList.add('pulse'); $('step-hint').textContent = '2. ลากวนบนเตา หรือกด "เกลี่ยแป้ง"'; }
+    else if (s === 'ready') {
+      const needTop = state.order && (!state.hasCream || state.order.tops.some(id => !state.tops.includes(id)));
+      const needSauce = state.order && state.sauce !== state.order.sauce;
+      if (!state.hasCream) { $('btn-cream').classList.add('pulse'); $('step-hint').textContent = '3. กด "วิปครีม" เพื่อบีบครีม'; }
+      else if (needTop) $('step-hint').textContent = '3. แตะใส่ท็อปปิ้งตามออเดอร์';
+      else if (needSauce) $('step-hint').textContent = '4. ไปแท็บ "ซอส" เพื่อราดซอส';
+      else { $('btn-fold').classList.add('pulse'); $('step-hint').textContent = '5. กด "พับห่อกรวย" ได้เลย!'; }
+    } else if (s === 'folded') {
+      $('btn-serve').classList.add('pulse');
+      $('step-hint').textContent = '6. กด "เสิร์ฟลูกค้า" รับเงินเลย!';
+    }
+
+    $('cook-bar').classList.toggle('hidden', !(s === 'poured' || s === 'spreading' || s === 'ready'));
+    $('h-coins').textContent = state.coins.toLocaleString();
+    $('h-combo').textContent = 'x' + state.combo;
+
+    if (state.order) {
+      $('o-name').textContent = `${state.cust.name} — ${state.order.name}`;
+      $('o-reward').textContent = `+¥${state.order.reward}`;
+      const chips = [
+        { lbl: '🍦 ครีม', ok: state.hasCream },
+        ...state.order.tops.map(id => ({ lbl: `${TOPS[id].em} ${TOPS[id].name}`, ok: state.tops.includes(id) })),
+        { lbl: `${SAUCES[state.order.sauce].em} ${SAUCES[state.order.sauce].name}`, ok: state.sauce === state.order.sauce },
+      ];
+      $('o-chips').innerHTML = chips.map(c => `<span class="chip ${c.ok ? 'done' : ''}">${c.lbl}</span>`).join('');
+    }
+  }
+
+  // Actions
+  const pour = () => {
+    unlockAudio(); vibe(20);
+    if (state.stage !== 'empty') return;
+    state.stage = 'poured'; state.spread = 0; state.cook = 0;
+    beep(240, 140, 0.2, 'triangle', 0.12);
+    toast('เทแป้งลงเตาแล้ว!');
+    syncUI();
+  };
+  const spreadStep = (amt = 0.36) => {
+    unlockAudio(); vibe(12);
+    if (state.stage !== 'poured' && state.stage !== 'spreading') return;
+    state.stage = 'spreading';
+    state.spreaderAng += 1.25;
+    state.spread = Math.min(1, state.spread + amt * (1 + (save.upg.heat || 0) * 0.2));
+    beep(380, 480, 0.07, 'sine', 0.05);
+    if (state.spread >= 1) {
+      state.stage = 'ready';
+      beep(580, 760, 0.12, 'triangle', 0.1);
+      toast('แป้งกลมสวย! ใส่วิปครีมเลย', 'good');
+    }
+    syncUI();
+  };
+  const addCream = () => {
+    unlockAudio(); vibe(15);
+    if (state.stage !== 'ready' || state.hasCream) return;
+    state.hasCream = true;
+    beep(420, 640, 0.12, 'sine', 0.09);
+    toast('บีบวิปครีมฟูนุ่ม!');
+    setTab('top'); syncUI();
+  };
+  const addTop = (id) => {
+    unlockAudio(); vibe(14);
+    if (state.stage !== 'ready' || state.tops.includes(id)) return;
+    state.tops.push(id);
+    beep(520 + Math.random()*140, 720, 0.09, 'triangle', 0.09);
+    toast(`ใส่ ${TOPS[id].name}`);
+    if (state.order && state.order.tops.every(t => state.tops.includes(t))) setTab('sauce');
+    syncUI();
+  };
+  const addSauce = (id) => {
+    unlockAudio(); vibe(14);
+    if (state.stage !== 'ready') return;
+    state.sauce = id;
+    beep(500, 340, 0.1, 'sine', 0.08);
+    toast(`ราดซอส${SAUCES[id].name}`);
+    setTab('serve'); syncUI();
+  };
+  const fold = () => {
+    unlockAudio(); vibe(22);
+    if (state.stage !== 'ready') return;
+    state.stage = 'folded';
+    beep(320, 560, 0.16, 'triangle', 0.1);
+    toast('พับห่อกรวยฮาราจูกุแล้ว!', 'good');
+    syncUI();
+  };
+  const serve = () => {
+    unlockAudio(); vibe(30);
+    if (state.stage !== 'folded') return;
+    const o = state.order;
+    const checks = 2 + o.tops.length + 1;
+    let sc = (state.hasCream ? 1 : 0) + (state.sauce === o.sauce ? 1 : 0);
+    o.tops.forEach(id => { if (state.tops.includes(id)) sc += 1; });
+    sc += (state.cook >= 0.25 && state.cook <= 1.05) ? 1 : 0.65;
+    const acc = Math.max(0.35, Math.min(1, sc / checks));
+    const tipMult = 1 + (save.upg.tip || 0) * 0.2;
+    const comboMult = 1 + Math.min(state.combo - 1, 5) * 0.12;
+    const earn = Math.round(o.reward * acc * comboMult * tipMult);
+
+    state.coins += earn; state.served += 1; state.accSum += acc;
+    if (acc >= 0.78) {
+      state.combo += 1; state.maxCombo = Math.max(state.maxCombo, state.combo);
+      [523,659,784,1046].forEach((n,i) => beep(n, n, 0.18, 'triangle', 0.1, i*0.06));
+      toast(`สมบูรณ์แบบ! +¥${earn}`, 'good');
+    } else {
+      state.combo = 1;
+      beep(660, 880, 0.14, 'sine', 0.08);
+      toast(`เสิร์ฟแล้ว +¥${earn} (${Math.round(acc*100)}%)`, acc >= 0.5 ? '' : 'bad');
+    }
+    save.total += earn;
+    if (state.coins > save.best) { save.best = state.coins; $('best-val').textContent = save.best.toLocaleString(); }
+    persist();
+
+    spawnSparkles(W * 0.5, H * 0.46);
+    state.stage = 'serving'; state.serveAnim = 0;
+    syncUI();
+    setTimeout(() => {
+      if (state.screen === 'playing') { resetCrepe(); setTab('prep'); spawnOrder(); }
+    }, 520);
+  };
+  const trash = () => {
+    unlockAudio(); vibe(18);
+    resetCrepe(); setTab('prep');
+    beep(180, 90, 0.15, 'sawtooth', 0.06);
+    toast('ทิ้งแป้งเก่าแล้ว', 'bad');
+    syncUI();
+  };
+
+  function start(mode) {
+    unlockAudio();
+    state.screen = 'playing'; state.mode = mode;
+    state.coins = 0; state.combo = 1; state.maxCombo = 1; state.served = 0; state.accSum = 0; state.shiftLeft = 180;
+    resetCrepe(); setTab('prep');
+    $('title-screen').classList.add('hidden');
+    $('sum-modal').classList.add('hidden');
+    $('hud-top').classList.remove('hidden');
+    $('order-wrap').classList.remove('hidden');
+    $('dock').classList.remove('hidden');
+    $('h-time-wrap').classList.toggle('hidden', mode === 'zen');
+    spawnOrder();
+  }
+
+  function endShift() {
+    state.screen = 'summary';
+    $('hud-top').classList.add('hidden');
+    $('order-wrap').classList.add('hidden');
+    $('dock').classList.add('hidden');
+    $('s-coins').textContent = '¥' + state.coins.toLocaleString();
+    $('s-served').textContent = state.served;
+    $('s-combo').textContent = 'x' + state.maxCombo;
+    $('s-acc').textContent = (state.served ? Math.round((state.accSum / state.served)*100) : 0) + '%';
+    $('sum-modal').classList.remove('hidden');
+  }
+
+  function renderShop() {
+    $('shop-coins').textContent = save.total.toLocaleString();
+    $('upg-list').innerHTML = UPGRADES.map(u => {
+      const lv = save.upg[u.id] || 0;
+      const cost = u.base + lv * 320;
+      const max = lv >= u.max;
+      return `<div class="upg-row"><div><strong>${u.name} (Lv.${lv}/${u.max})</strong><span>${u.desc}</span></div><button class="upg-btn" data-u="${u.id}" ${max || save.total < cost ? 'disabled' : ''}>${max ? 'เต็ม' : '¥'+cost}</button></div>`;
+    }).join('');
+    document.querySelectorAll('.upg-btn').forEach(b => b.onclick = () => {
+      const id = b.dataset.u, u = UPGRADES.find(x => x.id === id), lv = save.upg[id] || 0, cost = u.base + lv * 320;
+      if (lv < u.max && save.total >= cost) {
+        save.total -= cost; save.upg[id] = lv + 1; persist();
+        beep(880, 1200, 0.14, 'sine', 0.09); toast('อัปเกรดสำเร็จ!', 'good'); renderShop();
+      }
+    });
+  }
+
+  // Events
+  $('b-start').onclick = () => start('shift');
+  $('b-zen').onclick = () => start('zen');
+  $('b-again').onclick = () => start(state.mode);
+  $('b-home').onclick = () => {
+    state.screen = 'title'; $('sum-modal').classList.add('hidden'); $('title-screen').classList.remove('hidden');
+  };
+  $('btn-pour').onclick = pour;
+  $('btn-spread').onclick = () => spreadStep(0.38);
+  $('btn-cream').onclick = addCream;
+  $('btn-fold').onclick = fold;
+  $('btn-serve').onclick = serve;
+  $('btn-trash').onclick = trash;
+  document.querySelectorAll('.t-btn').forEach(b => b.onclick = () => addTop(b.dataset.id));
+  document.querySelectorAll('.s-btn').forEach(b => b.onclick = () => addSauce(b.dataset.id));
+  document.querySelectorAll('.tab').forEach(b => b.onclick = () => setTab(b.dataset.t));
+
+  $('b-light').onclick = () => {
+    const order = ['morning','sunset','night'];
+    state.timeId = order[(order.indexOf(state.timeId)+1)%3];
+    $('b-light').textContent = TIMES[state.timeId].icon;
+  };
+  $('b-vr').onclick = () => {
+    state.vr = !state.vr;
+    $('vr-tag').classList.toggle('hidden', !state.vr);
+    if (!state.vr) { state.camX = 0; state.camY = 0; }
+    toast(state.vr ? 'เปิดโหมด VR 360°' : 'ปิดโหมด VR');
+  };
+  $('b-shop').onclick = () => { renderShop(); $('shop-modal').classList.remove('hidden'); };
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.add('hidden'));
+  const shareGame = async () => {
+    const shareData = {
+      title: 'Harajuku Crepe 3D — ร้านขายเครปญี่ปุ่น',
+      text: 'มาเล่นเกมร้านขายเครปญี่ปุ่นกัน! เปิดเล่นได้ทั้งมือถือและคอมพิวเตอร์เลย',
+      url: location.href,
+    };
+    try {
+      if (navigator.share) {
+        await navigator.share(shareData);
+        return;
+      }
+    } catch {}
+    try {
+      await navigator.clipboard.writeText(location.href);
+      toast('คัดลอกลิงก์แล้ว! ส่งให้เพื่อนได้เลย', 'good');
+    } catch {
+      prompt('คัดลอกลิงก์เกมนี้ส่งให้เพื่อน:', location.href);
+    }
+  };
+  $('b-share').onclick = shareGame;
+  $('b-share-title').onclick = shareGame;
+  $('b-sound').onclick = () => {
+    soundOn = !soundOn; $('b-sound').textContent = soundOn ? '🔊' : '🔇';
+  };
+  $('b-full').onclick = () => {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{});
+    else document.exitFullscreen?.().catch(()=>{});
+  };
+
+  // Touch/Mouse drag directly on canvas (spread batter OR look around in VR!)
+  canvas.addEventListener('pointerdown', (e) => {
+    unlockAudio();
+    state.dragging = true; state.lastX = e.clientX; state.lastY = e.clientY;
+    const gc = griddleCenter(), gr = griddleRadius();
+    state.dragOnGriddle = Math.hypot(e.clientX - gc.x, e.clientY - gc.y) < gr * 1.25 && (state.stage === 'poured' || state.stage === 'spreading');
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!state.dragging) return;
+    const dx = e.clientX - state.lastX, dy = e.clientY - state.lastY;
+    state.lastX = e.clientX; state.lastY = e.clientY;
+    if (state.dragOnGriddle && (state.stage === 'poured' || state.stage === 'spreading')) {
+      const d = Math.hypot(dx, dy);
+      if (d > 2) spreadStep(d * 0.0045);
+    } else {
+      state.camX = Math.max(-70, Math.min(70, state.camX + dx * 0.55));
+      state.camY = Math.max(-24, Math.min(24, state.camY + dy * 0.35));
+    }
+  });
+  window.addEventListener('pointerup', () => { state.dragging = false; state.dragOnGriddle = false; });
+
+  // Draw Helpers
+  function rrect(x, y, w, h, r) {
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+  }
+
+  function renderScene(dt) {
+    const tp = TIMES[state.timeId];
+    const par = state.camX;
+    // 1. Sky Gradient
+    const sky = ctx.createLinearGradient(0, 0, 0, H * 0.55);
+    sky.addColorStop(0, tp.sky1); sky.addColorStop(1, tp.sky2);
+    ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+    // Sun / Moon
+    ctx.save();
+    ctx.fillStyle = state.timeId === 'night' ? '#fff7d6' : 'rgba(255,244,200,0.9)';
+    ctx.shadowColor = state.timeId === 'night' ? '#ffe89a' : '#ffd280';
+    ctx.shadowBlur = 32;
+    ctx.beginPath(); ctx.arc(W * 0.78 + par * 0.12, H * 0.14 + state.camY * 0.15, 28, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    // 2. Harajuku Street Buildings
+    const bY = H * 0.24 + state.camY * 0.2;
+    ctx.fillStyle = tp.bldg1; ctx.fillRect(par * 0.25 - 40, bY, W * 0.42, H * 0.4);
+    ctx.fillStyle = tp.bldg2; ctx.fillRect(W * 0.62 + par * 0.25, bY - 18, W * 0.48, H * 0.45);
+    // Glowing windows
+    ctx.fillStyle = state.timeId === 'night' ? 'rgba(255, 214, 130, 0.85)' : 'rgba(255,255,255,0.45)';
+    for (let r = 0; r < 2; r++) {
+      for (let c = 0; c < 2; c++) {
+        rrect(par * 0.25 + 16 + c * 46, bY + 26 + r * 50, 28, 34, 4); ctx.fill();
+        rrect(W * 0.68 + par * 0.25 + c * 46, bY + 12 + r * 50, 28, 34, 4); ctx.fill();
+      }
+    }
+
+    // 3. Sakura Tree (left)
+    const tx = W * 0.11 + par * 0.35, ty = H * 0.35 + state.camY * 0.25;
+    ctx.fillStyle = '#604032'; ctx.fillRect(tx - 8, ty, 16, H * 0.26);
+    ctx.fillStyle = '#ffb0cb';
+    [[0,-14,42],[-28,6,28],[28,4,30],[8,-34,26]].forEach(([ox,oy,r]) => {
+      ctx.beginPath(); ctx.arc(tx + ox + Math.sin(state.t*1.2)*2, ty + oy, r, 0, Math.PI*2); ctx.fill();
+    });
+
+    // 4. Customer across the counter
+    if (state.cust) {
+      const targetX = W * 0.5 + par * 0.42;
+      const startX = -120;
+      const slide = 1 - Math.pow(1 - Math.min(1, state.custX + 1.3), 3);
+      const cx = startX + (targetX - startX) * Math.max(0, Math.min(1, slide));
+      const bob = Math.sin(state.t * 3.1) * 4;
+      const cy = H * 0.46 + bob + state.camY * 0.22;
+
+      // Shadow
+      ctx.fillStyle = 'rgba(30,14,10,0.2)';
+      ctx.beginPath(); ctx.ellipse(cx, cy + 56, 36, 10, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Torso
+      ctx.fillStyle = state.cust.outfit;
+      rrect(cx - 34, cy - 2, 68, 66, 28); ctx.fill();
+      // Waving arm
+      ctx.save(); ctx.translate(cx + 36, cy + 12); ctx.rotate(-0.45 + Math.sin(state.t * 4.5) * 0.25);
+      rrect(-9, -28, 18, 42, 9); ctx.fill(); ctx.restore();
+      // Left arm
+      ctx.save(); ctx.translate(cx - 36, cy + 12); ctx.rotate(0.25);
+      rrect(-9, -6, 18, 40, 9); ctx.fill(); ctx.restore();
+
+      // Head
+      ctx.fillStyle = state.cust.skin;
+      ctx.beginPath(); ctx.arc(cx, cy - 34, 34, 0, Math.PI * 2); ctx.fill();
+      // Hair
+      ctx.fillStyle = state.cust.hair;
+      ctx.beginPath(); ctx.arc(cx, cy - 40, 36, Math.PI * 0.92, Math.PI * 2.08); ctx.fill();
+      // Eyes + Blink
+      const blink = state.blink < 0.13;
+      ctx.fillStyle = '#241714';
+      [-12, 12].forEach(ex => {
+        ctx.beginPath(); ctx.ellipse(cx + ex, cy - 32, 3.6, blink ? 0.8 : 4.2, 0, 0, Math.PI*2); ctx.fill();
+      });
+      // Blush
+      ctx.fillStyle = 'rgba(255,126,158,0.52)';
+      ctx.beginPath(); ctx.ellipse(cx - 19, cy - 23, 6, 3.5, 0, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cx + 19, cy - 23, 6, 3.5, 0, 0, Math.PI*2); ctx.fill();
+      // Smile
+      ctx.strokeStyle = '#2a1a16'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(cx, cy - 22, 8, 0.2, Math.PI - 0.2); ctx.stroke();
+    }
+
+    // 5. Shop Side Pillars & Top Awning
+    const pw = 22;
+    ctx.fillStyle = '#6c3e24';
+    ctx.fillRect(0, 0, pw, H * 0.56);
+    ctx.fillRect(W - pw, 0, pw, H * 0.56);
+
+    // Striped Awning
+    const awH = 44;
+    const stripeW = 36;
+    const awY = H * 0.0;
+    for (let x = -stripeW; x < W + stripeW; x += stripeW) {
+      ctx.fillStyle = (Math.floor(x / stripeW) % 2 === 0) ? '#ff7aa2' : '#fff8f2';
+      ctx.fillRect(x + (par * 0.15 % stripeW), awY, stripeW, awH);
+    }
+    ctx.fillStyle = 'rgba(40,14,8,0.18)'; ctx.fillRect(0, awH, W, 8);
+
+    // Warm Hanging Lamp Cones
+    [W * 0.22, W * 0.78].forEach(lx => {
+      const grad = ctx.createRadialGradient(lx, awH + 18, 4, lx, awH + 120, 170);
+      grad.addColorStop(0, `rgba(255, 224, 145, ${0.42 * tp.lamp})`);
+      grad.addColorStop(1, 'rgba(255, 224, 145, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(lx, awH + 75, 170, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // 6. Front Wooden Kiosk Counter (3D perspective slab)
+    const cTopY = H * 0.50;
+    const woodG = ctx.createLinearGradient(0, cTopY, 0, H);
+    woodG.addColorStop(0, '#c88d5b');
+    woodG.addColorStop(0.18, '#a86b3e');
+    woodG.addColorStop(1, '#5a341c');
+    ctx.fillStyle = woodG;
+    ctx.fillRect(0, cTopY, W, H - cTopY);
+
+    // Wood grain lines
+    ctx.strokeStyle = 'rgba(62, 32, 14, 0.22)'; ctx.lineWidth = 2;
+    for (let y = cTopY + 18; y < H; y += 26) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y + Math.sin(y) * 2); ctx.stroke();
+    }
+    // Counter front rim highlight
+    ctx.fillStyle = 'rgba(255,232,200,0.28)'; ctx.fillRect(0, cTopY, W, 4);
+
+    // Lucky Cat (right side of counter)
+    const kx = W * 0.86 + par * 0.3, ky = cTopY + 10;
+    ctx.fillStyle = '#fff9f2';
+    ctx.beginPath(); ctx.ellipse(kx, ky + 14, 15, 18, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(kx, ky - 4, 12, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#e63946'; ctx.fillRect(kx - 10, ky + 5, 20, 4);
+    ctx.save(); ctx.translate(kx + 12, ky + 2); ctx.rotate(-0.4 + Math.sin(state.t * 4) * 0.35);
+    ctx.fillStyle = '#fff9f2'; rrect(-4, -12, 8, 16, 4); ctx.fill(); ctx.restore();
+
+    // Sauce Bottles (right-back)
+    ['#422111','#ff5b87','#d4781f','#eab122'].forEach((c, i) => {
+      const bx = W * 0.68 + i * 18 + par * 0.32, by = cTopY + 4;
+      ctx.fillStyle = c; rrect(bx - 6, by - 16, 12, 26, 4); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(bx-4,by-16); ctx.lineTo(bx,by-26); ctx.lineTo(bx+4,by-16); ctx.fill();
+    });
+
+    // Batter Bowl (left-back)
+    const blx = W * 0.14 + par * 0.32, bly = cTopY + 16;
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(blx, bly, 24, 14, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fae5b0'; ctx.beginPath(); ctx.ellipse(blx, bly - 2, 19, 9, 0, 0, Math.PI*2); ctx.fill();
+
+    // 7. Central Hot Cast-Iron Griddle
+    const gc = griddleCenter(), gr = griddleRadius();
+    // Cast shadow
+    ctx.fillStyle = 'rgba(28, 12, 6, 0.38)';
+    ctx.beginPath(); ctx.ellipse(gc.x, gc.y + 18, gr * 1.12, gr * 0.62, 0, 0, Math.PI * 2); ctx.fill();
+    // Stainless steel base
+    ctx.fillStyle = '#cdd3da';
+    ctx.beginPath(); ctx.ellipse(gc.x, gc.y + 10, gr * 1.07, gr * 0.56, 0, 0, Math.PI * 2); ctx.fill();
+    // Heat glow ring
+    const cookGlow = (state.stage === 'poured' || state.stage === 'spreading' || state.stage === 'ready')
+      ? 0.45 + Math.sin(state.t * 6) * 0.18 : 0.2;
+    ctx.strokeStyle = `rgba(255, 138, 60, ${cookGlow})`; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.ellipse(gc.x, gc.y + 2, gr * 1.03, gr * 0.52, 0, 0, Math.PI * 2); ctx.stroke();
+    // Iron cooking plate
+    const gGrad = ctx.createRadialGradient(gc.x - 18, gc.y - 10, 8, gc.x, gc.y, gr);
+    gGrad.addColorStop(0, '#44444a'); gGrad.addColorStop(1, '#1c1c21');
+    ctx.fillStyle = gGrad;
+    ctx.beginPath(); ctx.ellipse(gc.x, gc.y, gr, gr * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+
+    // 8. Crepe Batter / Toppings / Cone
+    if (state.stage === 'poured' || state.stage === 'spreading' || state.stage === 'ready') {
+      const s = 0.34 + state.spread * 0.62;
+      const rx = gr * s, ry = gr * 0.48 * s;
+      // Color interpolation: raw -> golden -> burnt
+      let col = '#f7e4ad';
+      if (state.cook > 0.35 && state.cook <= 0.92) col = '#ebb45b';
+      else if (state.cook > 0.92) col = '#a66230';
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.ellipse(gc.x, gc.y - 1, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(176, 112, 40, 0.42)'; ctx.lineWidth = 3; ctx.stroke();
+
+      // Cream
+      if (state.hasCream) {
+        ctx.fillStyle = '#fffaf4';
+        [[-14,0,16],[14,2,15],[0,-8,17],[0,7,14]].forEach(([ox,oy,r]) => {
+          ctx.beginPath(); ctx.arc(gc.x + ox, gc.y + oy, r, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+      // Toppings
+      state.tops.forEach((id, idx) => {
+        ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        const ang = (idx / Math.max(1, state.tops.length)) * Math.PI * 2 + 0.3;
+        ctx.fillText(TOPS[id].em, gc.x + Math.cos(ang) * 26, gc.y + Math.sin(ang) * 14 - 4);
+      });
+      // Sauce drizzle
+      if (state.sauce) {
+        ctx.strokeStyle = SAUCES[state.sauce].col; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let i = -3; i <= 3; i++) {
+          const sx = gc.x + i * 11, sy = gc.y + (i % 2 === 0 ? -10 : 8);
+          if (i === -3) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+      }
+      // Wooden T-Spreader (when spreading)
+      if (state.stage === 'poured' || state.stage === 'spreading') {
+        ctx.save(); ctx.translate(gc.x, gc.y); ctx.rotate(state.spreaderAng);
+        ctx.strokeStyle = '#d49d64'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(gr * 0.72, 0); ctx.stroke();
+        ctx.strokeStyle = '#a6723e'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(gr * 0.48, -22); ctx.lineTo(gr * 0.48, 22); ctx.stroke();
+        ctx.restore();
+      }
+    } else if (state.stage === 'folded' || state.stage === 'serving') {
+      const p = state.stage === 'serving' ? Math.min(1, state.serveAnim) : 0;
+      const fx = gc.x, fy = gc.y - p * H * 0.22 - Math.sin(p * Math.PI) * 55;
+      const sc = 1 - p * 0.45;
+      ctx.save(); ctx.translate(fx, fy); ctx.scale(sc, sc); ctx.rotate(-0.12 + p * 0.5);
+      // Cream crown
+      if (state.hasCream) {
+        ctx.fillStyle = '#fffaf4';
+        ctx.beginPath(); ctx.arc(0, -48, 28, 0, Math.PI * 2); ctx.fill();
+      }
+      // Toppings peeking out
+      state.tops.forEach((id, i) => {
+        ctx.font = '24px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(TOPS[id].em, (i - (state.tops.length - 1)/2) * 20, -56);
+      });
+      // Harajuku Paper Cone
+      ctx.fillStyle = '#fff4f7';
+      ctx.beginPath(); ctx.moveTo(-34, -36); ctx.lineTo(34, -36); ctx.lineTo(0, 46); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ff6f9c';
+      ctx.fillRect(-20, -8, 40, 14);
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('CREPE', 0, 2);
+      ctx.restore();
+    }
+
+    // 9. Steam particles
+    steams.forEach(s => {
+      const a = 1 - s.life / s.max;
+      ctx.fillStyle = `rgba(255,255,255,${a * 0.35})`;
+      ctx.beginPath(); ctx.arc(s.x, s.y, 8 + (1 - a) * 14, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // 10. Falling Sakura petals
+    ctx.fillStyle = 'rgba(255, 182, 206, 0.85)';
+    petals.forEach(p => {
+      p.y += p.v * dt;
+      if (p.y > 1.05) { p.y = -0.05; p.x = Math.random(); }
+      const px = p.x * W + Math.sin(state.t * 1.6 + p.ph) * 18;
+      const py = p.y * H;
+      ctx.beginPath(); ctx.ellipse(px, py, p.s, p.s * 0.6, state.t + p.ph, 0, Math.PI * 2); ctx.fill();
+    });
+
+    // 11. Sparkles
+    sparks.forEach(sp => {
+      const a = 1 - sp.life / sp.max;
+      ctx.fillStyle = sp.col; ctx.globalAlpha = Math.max(0, a);
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, 5 * a + 2, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    });
+
+    // 12. Time-of-day atmospheric color grading
+    ctx.fillStyle = tp.tint;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  // Main Loop
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    state.t += dt;
+
+    // Customer slide & blink
+    state.custX = Math.min(0, state.custX + dt * 2.2);
+    state.blink -= dt; if (state.blink < -0.1) state.blink = 2.4 + Math.random() * 2;
+
+    if (state.screen === 'playing') {
+      // Cooking progress (slow, relaxing speed so batter won't burn easily)
+      if (state.stage === 'poured' || state.stage === 'spreading' || state.stage === 'ready') {
+        const rate = (state.stage === 'ready' ? 0.032 : 0.015) * (1 + (save.upg.heat || 0) * 0.1);
+        state.cook = Math.min(1.12, state.cook + dt * rate);
+        const pct = Math.min(100, Math.round(state.cook * 100));
+        $('cook-pct').textContent = pct + '%';
+        $('cook-fill').style.width = pct + '%';
+        $('cook-label').textContent = state.cook > 1.02 ? 'ระวังไหม้! รีบห่อเสิร์ฟ' : state.cook >= 0.35 ? 'หอมกรอบกำลังดี!' : 'กำลังอบแป้งช้า ๆ...';
+        if (Math.random() < dt * 4) {
+          const gc = griddleCenter();
+          steams.push({ x: gc.x + (Math.random()-0.5)*90, y: gc.y - 6, vy: -42 - Math.random()*25, life: 0, max: 1.0 });
+        }
+      }
+      if (state.stage === 'serving') state.serveAnim += dt * 2.0;
+
+      // Shift Timer
+      if (state.mode === 'shift') {
+        state.shiftLeft = Math.max(0, state.shiftLeft - dt);
+        const m = String(Math.floor(state.shiftLeft / 60)).padStart(2, '0');
+        const s = String(Math.floor(state.shiftLeft % 60)).padStart(2, '0');
+        $('h-time').textContent = `${m}:${s}`;
+        if (state.shiftLeft <= 0) endShift();
+      }
+      // Customer Patience
+      if (state.order) {
+        state.patience = Math.max(0, state.patience - dt);
+        const ratio = state.patience / state.maxPatience;
+        $('o-bar').style.width = (ratio * 100) + '%';
+        $('o-bar').style.background = ratio > 0.35 ? 'linear-gradient(90deg, #6dc854, #f5b041)' : '#e45050';
+        if (state.patience <= 0) {
+          state.combo = 1; beep(220, 140, 0.25, 'sawtooth', 0.08);
+          toast('ลูกค้ารอนานเกินไปแล้ว!', 'bad'); spawnOrder();
+        }
+      }
+    }
+
+    // Update particles
+    for (let i = steams.length - 1; i >= 0; i--) {
+      const s = steams[i]; s.life += dt; s.y += s.vy * dt; s.x += Math.sin(state.t*3+i)*12*dt;
+      if (s.life >= s.max) steams.splice(i, 1);
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i]; sp.life += dt; sp.vy += 320 * dt; sp.x += sp.vx * dt; sp.y += sp.vy * dt;
+      if (sp.life >= sp.max) sparks.splice(i, 1);
+    }
+
+    renderScene(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
